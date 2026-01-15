@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error - Reddit Saved Posts</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f6f7f8;
+        }
+        .error-container {
+            background-color: white;
+            border-radius: 4px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #1a1a1b;
+        }
+        .error-message {
+            color: #ff4500;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Error</h1>
+    <div class="error-container">
+        <p class="error-message">{{ error }}</p>
+        <p>Please check your Reddit credentials and try again.</p>
+    </div>
+</body>
+</html> 

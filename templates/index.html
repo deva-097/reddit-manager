@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reddit Saved Posts</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --text-color: #1a1a1b;
+            --post-bg: #ffffff;
+            --border-color: #e5e7eb;
+            --link-color: #2563eb;
+            --meta-color: #64748b;
+            --hover-bg: #f1f5f9;
+            --card-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            --transition: all 0.2s ease;
+        }
+
+        .dark-mode {
+            --bg-color: #000000;
+            --text-color: #ffffff;
+            --post-bg: #121212;
+            --border-color: #2a2a2a;
+            --link-color: #60a5fa;
+            --meta-color: #a1a1aa;
+            --hover-bg: #1a1a1a;
+            --card-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: var(--transition);
+        }
+
+        #posts-pane {
+            width: 30%;
+            overflow-y: auto;
+            padding: 24px;
+            background-color: var(--post-bg);
+            border-right: 1px solid var(--border-color);
+        }
+
+        #content-pane {
+            width: 70%;
+            overflow-y: auto;
+            padding: 24px;
+            background-color: var(--post-bg);
+        }
+
+        .post {
+            background-color: var(--post-bg);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: var(--card-shadow);
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid var(--border-color);
+        }
+
+        .post:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .post.keyboard-selected {
+            outline: 2px solid var(--link-color);
+            outline-offset: -2px;
+            background-color: var(--hover-bg);
+        }
+
+        .post-title {
+            color: var(--text-color);
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .post-subreddit {
+            color: var(--meta-color);
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .post-meta {
+            display: flex;
+            gap: 12px;
+            color: var(--meta-color);
+            font-size: 14px;
+            margin: 12px 0;
+        }
+
+        .post-meta span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .post-link {
+            color: var(--link-color);
+            text-decoration: none;
+            font-size: 14px;
+            transition: var(--transition);
+        }
+
+        .post-link:hover {
+            text-decoration: underline;
+        }
+
+        .unsave-button {
+            background-color: #ef4444;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .unsave-button:hover {
+            background-color: #dc2626;
+        }
+
+        h1 {
+            color: var(--text-color);
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .dark-mode-toggle {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            position: relative;
+            transition: var(--transition);
+        }
+
+        .dark-mode-toggle::before {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--text-color);
+            top: 4px;
+            left: 4px;
+            transition: var(--transition);
+        }
+
+        .dark-mode-toggle::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--post-bg);
+            top: 6px;
+            left: 6px;
+            transition: var(--transition);
+        }
+
+        .dark-mode .dark-mode-toggle::before {
+            transform: translateX(12px);
+            background: var(--text-color);
+        }
+
+        .dark-mode .dark-mode-toggle::after {
+            transform: translateX(12px);
+            background: var(--post-bg);
+        }
+
+        /* Comment styling */
+        .comment {
+            margin: 8px 0;
+            padding: 8px;
+            border-left: 2px solid var(--border-color);
+            transition: var(--transition);
+            position: relative;
+        }
+
+        /* Nested comments - each level indents by 20px */
+        .comment .comment {
+            margin-left: 20px;
+        }
+
+        /* Limit maximum indentation to prevent too much nesting */
+        .comment .comment .comment .comment .comment .comment .comment {
+            margin-left: 20px;
+        }
+
+        .comment:hover {
+            border-left-color: var(--link-color);
+        }
+
+        .comment-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .comment-collapse {
+            background: none;
+            border: none;
+            color: var(--meta-color);
+            cursor: pointer;
+            padding: 4px;
+            font-size: 14px;
+            transition: var(--transition);
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+
+        .comment-collapse:hover {
+            color: var(--link-color);
+        }
+
+        .comment-author {
+            color: var(--link-color);
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .comment-score {
+            color: var(--meta-color);
+            font-size: 14px;
+            margin-left: auto;
+        }
+
+        .comment-text {
+            margin: 4px 0;
+            font-size: 14px;
+            line-height: 1.5;
+            padding-left: 0;
+        }
+
+        /* Make collapsed comments more compact */
+        .comment.collapsed {
+            padding: 4px 8px;
+            opacity: 0.8;
+        }
+
+        .comment.collapsed .comment-text {
+            display: none;
+        }
+
+        .comment.collapsed .comment-header {
+            margin-bottom: 0;
+        }
+
+        /* Post content styling */
+        .post-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .post-body {
+            margin: 20px 0;
+            line-height: 1.6;
+        }
+
+        .post-image {
+            margin: 16px 0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .post-image img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 8px;
+        }
+
+        .post-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin: 16px 0;
+        }
+
+        .post-gallery img {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .post-text {
+            font-size: 16px;
+            line-height: 1.6;
+            margin: 16px 0;
+        }
+
+        .comments-section {
+            margin-top: 32px;
+        }
+
+        .comments-section h3 {
+            font-size: 20px;
+            margin-bottom: 16px;
+            color: var(--text-color);
+        }
+
+        /* Loading state */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            color: var(--meta-color);
+        }
+
+        .loading::after {
+            content: '';
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--border-color);
+            border-top-color: var(--link-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Placeholder message (like loading but no spinner) */
+        .placeholder-message {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            color: var(--meta-color);
+            text-align: center;
+            padding: 20px;
+        }
+
+        /* Add specific link styling for dark mode */
+        .dark-mode .post-link {
+            color: #60a5fa;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: var(--transition);
+        }
+
+        .dark-mode .post-link:hover {
+            color: #93c5fd;
+            border-bottom-color: #93c5fd;
+        }
+
+        .dark-mode .comment-author {
+            color: #60a5fa;
+        }
+
+        .dark-mode .comment-text a {
+            color: #60a5fa;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: var(--transition);
+        }
+
+        .dark-mode .comment-text a:hover {
+            color: #93c5fd;
+            border-bottom-color: #93c5fd;
+        }
+
+        /* Add tab styling */
+        .tabs {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .tab {
+            padding: 8px 16px;
+            cursor: pointer;
+            color: var(--meta-color);
+            font-weight: 500;
+            border-radius: 6px;
+            transition: var(--transition);
+        }
+
+        .tab.active {
+            color: var(--link-color);
+            background-color: var(--hover-bg);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Summary tab styling */
+        .summary-stats {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 24px;
+            padding: 16px;
+            background-color: var(--post-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 16px;
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            flex: 1;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--link-color);
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: var(--meta-color);
+        }
+
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            background-color: var(--post-bg);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .summary-table th,
+        .summary-table td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .summary-table th {
+            font-weight: 600;
+            color: var(--meta-color);
+            background-color: var(--bg-color);
+        }
+
+        .summary-table tr:hover {
+            background-color: var(--hover-bg);
+        }
+
+        .summary-table td:nth-child(2),
+        .summary-table td:nth-child(3) {
+            text-align: right;
+            color: var(--meta-color);
+        }
+
+        .summary-table .subreddit-link {
+            color: var(--link-color);
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .summary-table .subreddit-link:hover {
+            text-decoration: underline;
+        }
+
+        .summary-stats h2 {
+            margin-bottom: 20px;
+            color: var(--text-color);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .subreddit-stat {
+            background-color: var(--post-bg);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: var(--transition);
+        }
+
+        .subreddit-stat:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--card-shadow);
+        }
+
+        .subreddit-link {
+            color: var(--link-color);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .subreddit-link:hover {
+            text-decoration: underline;
+        }
+
+        .post-count {
+            color: var(--meta-color);
+            font-size: 14px;
+        }
+
+        /* Subreddit posts view styling */
+        .subreddit-header {
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .subreddit-header h2 {
+            font-size: 24px;
+            color: var(--text-color);
+            margin-bottom: 8px;
+        }
+
+        .post-count {
+            color: var(--meta-color);
+            font-size: 14px;
+        }
+
+        .subreddit-posts {
+            display: grid;
+            gap: 16px;
+        }
+
+        .subreddit-posts .post {
+            margin-bottom: 0;
+        }
+
+        .subreddit-posts .post-title {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .subreddit-posts .post-meta {
+            margin: 8px 0;
+        }
+
+        /* Active subreddit link */
+        .subreddit-link.active {
+            color: var(--link-color);
+            font-weight: 600;
+        }
+
+        /* Following tab styling - Integrated layout */
+
+        /* Subreddit list in posts-pane */
+        .following-subreddit-list {
+            max-height: calc(100vh - 280px);
+            overflow-y: auto;
+        }
+
+        .following-subreddit-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 4px;
+            border: 1px solid transparent;
+        }
+
+        .following-subreddit-item:hover {
+            background-color: var(--hover-bg);
+        }
+
+        .following-subreddit-item.active {
+            background-color: var(--hover-bg);
+            border-color: var(--link-color);
+        }
+
+        .following-subreddit-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: var(--border-color);
+            background-size: cover;
+            background-position: center;
+            flex-shrink: 0;
+        }
+
+        .following-subreddit-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .following-subreddit-name {
+            font-weight: 500;
+            color: var(--text-color);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .following-subreddit-subscribers {
+            font-size: 12px;
+            color: var(--meta-color);
+            flex-shrink: 0;
+        }
+
+        /* Filter controls for Following tab */
+        .following-filters {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .following-filters .filter-dropdown {
+            flex: 1;
+        }
+
+        /* Split content view for Following tab */
+        .following-split-container {
+            display: flex;
+            height: 100%;
+            gap: 20px;
+        }
+
+        .following-posts-list {
+            width: 40%;
+            overflow-y: auto;
+            padding-right: 20px;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .following-post-content {
+            width: 60%;
+            overflow-y: auto;
+        }
+
+        .following-posts-header {
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .following-posts-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-color);
+            margin: 0 0 4px 0;
+        }
+
+        .following-posts-header .post-count {
+            font-size: 13px;
+            color: var(--meta-color);
+            margin: 0;
+        }
+
+        /* Top post cards in Following tab */
+        .top-post {
+            padding: 16px;
+            margin-bottom: 12px;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .top-post:hover {
+            border-color: var(--link-color);
+            background-color: var(--hover-bg);
+        }
+
+        .top-post.active {
+            border-color: var(--link-color);
+            background-color: var(--hover-bg);
+        }
+
+        .top-post-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-color);
+            line-height: 1.4;
+        }
+
+        .top-post-meta {
+            display: flex;
+            gap: 12px;
+            color: var(--meta-color);
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .top-post .post-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .top-post .post-link {
+            font-size: 12px;
+        }
+
+        .top-post .saved-toggle {
+            font-size: 11px;
+            padding: 4px 8px;
+        }
+
+        .following-post-content .post-content {
+            max-width: 100%;
+        }
+
+        /* Saved post functionality */
+        .filter-controls {
+            margin-bottom: 16px;
+            padding: 12px;
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .filter-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .filter-dropdown-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background-color: var(--link-color);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+            width: 100%;
+        }
+
+        .filter-dropdown-toggle:hover {
+            opacity: 0.9;
+        }
+
+        .filter-dropdown-toggle .filter-text {
+            flex-grow: 1;
+        }
+
+        .filter-dropdown-toggle .dropdown-arrow {
+            transition: transform 0.2s ease;
+        }
+
+        .filter-dropdown-toggle.active .dropdown-arrow {
+            transform: rotate(180deg);
+        }
+
+        .filter-dropdown-menu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            background-color: var(--post-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-shadow: var(--card-shadow);
+            z-index: 100;
+            overflow: hidden;
+            max-height: 200px; /* Limit height for dropdown */
+            overflow-y: auto;
+            display: none;
+            margin-top: 4px;
+        }
+
+        .filter-dropdown-menu.show {
+            display: block;
+        }
+
+        .filter-option {
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-option:hover {
+            background-color: var(--hover-bg);
+        }
+
+        .filter-option.active {
+            background-color: var(--link-color);
+            color: white;
+        }
+
+        .filter-option .filter-icon {
+            fill: currentColor; /* Use currentColor to inherit color from parent */
+        }
+
+        .filter-toggle {
+            background-color: var(--link-color);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+            margin-right: 8px;
+        }
+
+        .filter-toggle:hover {
+            opacity: 0.9;
+        }
+
+        .filter-toggle.active {
+            background-color: #059669;
+        }
+
+        .saved-toggle {
+            background-color: var(--meta-color);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: var(--transition);
+            margin-left: 8px;
+        }
+
+        .saved-toggle:hover {
+            opacity: 0.9;
+        }
+
+        .saved-toggle.saved {
+            background-color: #059669;
+        }
+
+        .saved-toggle.not-saved {
+            background-color: var(--meta-color);
+        }
+
+        .post-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            align-items: center;
+        }
+
+        .post.hidden {
+            display: none;
+        }
+
+        /* Top post styling for followed subreddits */
+        .top-post {
+            background-color: var(--post-bg);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: var(--card-shadow);
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid var(--border-color);
+        }
+
+        .top-post:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .top-post-title {
+            color: var(--text-color);
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .top-post-meta {
+            display: flex;
+            gap: 12px;
+            color: var(--meta-color);
+            font-size: 14px;
+            margin: 12px 0;
+        }
+
+        .top-post .post-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="posts-pane">
+        <h1>
+            Reddit Companion
+            <button id="dark-mode-toggle" class="dark-mode-toggle" title="Toggle dark mode"></button>
+        </h1>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="summary">Summary</div>
+            <div class="tab" data-tab="posts">Saved Posts</div>
+            <div class="tab" data-tab="following">Followed Subs</div>
+        </div>
+
+        <div class="tab-content" id="posts-tab">
+            <div class="filter-controls">
+                <div class="filter-dropdown">
+                    <button class="filter-dropdown-toggle" id="filter-dropdown-toggle">
+                        <svg class="filter-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="22,3 2,3 10,12.46 10,19 14,21 14,12.46"></polygon>
+                        </svg>
+                        <span class="filter-text">All</span>
+                        <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6,9 12,15 18,9"></polyline>
+                        </svg>
+                    </button>
+                    <div class="filter-dropdown-menu" id="filter-dropdown-menu">
+                        <div class="filter-option active" data-filter="all">All</div>
+                        <div class="filter-option" data-filter="saved">Saved</div>
+                        <div class="filter-option" data-filter="unsaved">Unsaved</div>
+                    </div>
+                </div>
+            </div>
+            
+            {% if posts %}
+                {% for post in posts %}
+                    <div class="post" data-post-id="{{ post.id }}" data-saved="{{ 'true' if post.is_saved else 'false' }}">
+                        <h2 class="post-title">{{ post.title }}</h2>
+                        <p class="post-subreddit">r/{{ post.subreddit }}</p>
+                        <div class="post-meta">
+                            <span>⬆️ {{ post.score }}</span>
+                            <span>⏰ {{ time.strftime('%Y-%m-%d %H:%M', time.localtime(post.created_utc)) }}</span>
+                        </div>
+                        <div class="post-actions">
+                            <a href="{{ post.permalink }}" class="post-link" target="_blank">View on Reddit</a>
+                            <button class="saved-toggle {{ 'saved' if post.is_saved else 'not-saved' }}" data-post-id="{{ post.id }}">
+                                {{ '✓ Saved' if post.is_saved else 'Mark Saved' }}
+                            </button>
+                            <button class="unsave-button" data-post-id="{{ post.id }}">Unsave</button>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p>No saved posts found.</p>
+            {% endif %}
+        </div>
+
+        <div class="tab-content active" id="summary-tab">
+            <div class="filter-controls">
+                <div class="filter-dropdown">
+                    <button class="filter-dropdown-toggle" id="summary-filter-dropdown-toggle" style="cursor: pointer;">
+                        <svg class="filter-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="22,3 2,3 10,12.46 10,19 14,21 14,12.46"></polygon>
+                        </svg>
+                        <span class="filter-text">All</span>
+                        <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6,9 12,15 18,9"></polyline>
+                        </svg>
+                    </button>
+                    <div class="filter-dropdown-menu" id="summary-filter-dropdown-menu" style="z-index: 1000;">
+                        <div class="filter-option active" data-filter="all">All</div>
+                        <div class="filter-option" data-filter="saved">Saved</div>
+                        <div class="filter-option" data-filter="unsaved">Unsaved</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="summary-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="total-posts-count">{{ posts|length }}</div>
+                    <div class="stat-label">Total Posts</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="subreddits-count">{{ posts|map(attribute='subreddit')|unique|list|length }}</div>
+                    <div class="stat-label">Subreddits</div>
+                </div>
+            </div>
+            <table class="summary-table">
+                <thead>
+                    <tr>
+                        <th>Subreddit</th>
+                        <th>Posts</th>
+                        <th>Percentage</th>
+                    </tr>
+                </thead>
+                <tbody id="summary-table-body">
+                    {% set subreddit_counts = {} %}
+                    {% for post in posts %}
+                        {% set _ = subreddit_counts.update({post.subreddit: subreddit_counts.get(post.subreddit, 0) + 1}) %}
+                    {% endfor %}
+                    {% for subreddit, count in subreddit_counts.items()|sort(attribute='1', reverse=True) %}
+                        <tr data-subreddit="{{ subreddit }}" data-count="{{ count }}" data-percentage="{{ "%.1f"|format((count / posts|length) * 100) }}">
+                            <td>
+                                <a href="#" class="subreddit-link" data-subreddit="{{ subreddit }}">
+                                    r/{{ subreddit }}
+                                </a>
+                            </td>
+                            <td>{{ count }}</td>
+                            <td>{{ "%.1f"|format((count / posts|length) * 100) }}%</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Following Tab Content (inside posts-pane) -->
+        <div class="tab-content" id="following-tab">
+            <div class="following-filters">
+                <div class="filter-dropdown">
+                    <button class="filter-dropdown-toggle" id="following-time-filter-toggle">
+                        <svg class="filter-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12,6 12,12 16,14"></polyline>
+                        </svg>
+                        <span class="filter-text">Week</span>
+                        <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6,9 12,15 18,9"></polyline>
+                        </svg>
+                    </button>
+                    <div class="filter-dropdown-menu" id="following-time-filter-menu">
+                        <div class="filter-option" data-filter="day">Day</div>
+                        <div class="filter-option active" data-filter="week">Week</div>
+                        <div class="filter-option" data-filter="month">Month</div>
+                        <div class="filter-option" data-filter="year">Year</div>
+                        <div class="filter-option" data-filter="all">All Time</div>
+                    </div>
+                </div>
+                <div class="filter-dropdown">
+                    <button class="filter-dropdown-toggle" id="following-count-filter-toggle">
+                        <svg class="filter-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="8" y1="6" x2="21" y2="6"></line>
+                            <line x1="8" y1="12" x2="21" y2="12"></line>
+                            <line x1="8" y1="18" x2="21" y2="18"></line>
+                            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                        </svg>
+                        <span class="filter-text">10 posts</span>
+                        <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6,9 12,15 18,9"></polyline>
+                        </svg>
+                    </button>
+                    <div class="filter-dropdown-menu" id="following-count-filter-menu">
+                        <div class="filter-option active" data-filter="10">10 posts</div>
+                        <div class="filter-option" data-filter="20">20 posts</div>
+                    </div>
+                </div>
+            </div>
+            <div class="following-subreddit-list">
+                <div class="loading">Loading subreddits...</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="content-pane">
+        <!-- Standard content view (Summary/Saved Posts) -->
+        <div id="content-standard">
+            <div class="placeholder-message">
+                Select a post to view its content and comments
+            </div>
+        </div>
+
+        <!-- Split content view (Following tab) -->
+        <div id="content-following" style="display: none;">
+            <div class="following-split-container">
+                <div class="following-posts-list">
+                    <div class="placeholder-message">Select a subreddit to view top posts</div>
+                </div>
+                <div class="following-post-content">
+                    <div class="placeholder-message">Select a post to view its content</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html> 
